@@ -32,9 +32,7 @@ export default function App() {
     currency,
     setCurrency,
     isRefreshingRates,
-    rateRefreshStatus,
     refreshExchangeRates,
-    resetToAutoRates,
   } = useLocalCalculatorState();
 
   const [quoteForm, setQuoteForm] = useState<QuoteForm>({
@@ -186,10 +184,6 @@ export default function App() {
               onResetDefaults={resetSettings}
               lang={lang}
               currency={currency}
-              isRefreshingRates={isRefreshingRates}
-              rateRefreshStatus={rateRefreshStatus}
-              onRefreshRates={() => void refreshExchangeRates()}
-              onResetToAutoRates={resetToAutoRates}
             />
           </div>
         ) : (

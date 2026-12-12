@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, Lock, RefreshCw, RotateCcw } from 'lucide-react';
+import { Check, Lock, RotateCcw } from 'lucide-react';
 import { CURRENCY_SYMBOLS } from '../constants/defaults';
 import { TRANSLATIONS } from '../i18n/translations';
 import type {
@@ -12,12 +12,11 @@ import type {
 import {
   formatMoney,
   getCurrencyDivisor,
-  getDerivedRubToKzt,
   getUsdToKzt,
   getUsdToRub,
   kztToCurrency,
 } from '../utils/calculator';
-import { parseSafeNumber, sanitizePlainText } from '../utils/validation';
+import { parseSafeNumber } from '../utils/validation';
 import { CurrencyNumericInput } from './CurrencyNumericInput';
 import { FieldHintBox, FieldHintButton } from './FieldHint';
 
@@ -27,15 +26,10 @@ interface SettingsViewProps {
   onResetDefaults: () => void;
   lang: Language;
   currency: CurrencyCode;
-  isRefreshingRates: boolean;
-  rateRefreshStatus: 'idle' | 'updated' | 'offline';
-  onRefreshRates: () => void;
-  onResetToAutoRates: () => void;
 }
 
 const FORMATS: RenovationFormat[] = ['cosmetic', 'capital', 'designer'];
 const OBJECT_TYPES: ObjectType[] = ['new_build', 'secondary', 'house', 'commercial'];
-const ALL_CURRENCIES: CurrencyCode[] = ['KZT', 'RUB', 'USD'];
 const MATERIAL_PRESETS_KZT = [
   { key: 'none' as const, kzt: 0 },
   { key: 'economy' as const, kzt: 12000 },
@@ -99,10 +93,6 @@ export function SettingsView({
   onResetDefaults,
   lang,
   currency,
-  isRefreshingRates,
-  rateRefreshStatus,
-  onRefreshRates,
-  onResetToAutoRates,
 }: SettingsViewProps) {
   const t = TRANSLATIONS[lang];
   const [resetToast, setResetToast] = useState(false);
@@ -113,21 +103,6 @@ export function SettingsView({
   const sym = CURRENCY_SYMBOLS[currency];
   const usdToKzt = getUsdToKzt(settings);
   const usdToRub = getUsdToRub(settings);
-  const rubToKzt = getDerivedRubToKzt(settings);
-  const otherCurrencies = ALL_CURRENCIES.filter((c) => c !== currency);
-
-  const renderOtherEquivalents = (kztVal: number, suffix = '') => {
-    const parts = otherCurrencies.map((other) => {
-      const val = kztToCurrency(kztVal, other, settings);
-      const digits = other === 'KZT' ? 0 : val > 0 && val < 100 ? 2 : 0;
-      return `≈ ${formatMoney(val, other, lang, digits)}${suffix}`;
-    });
-    return (
-      <div className="mt-1 font-mono text-[11px] text-teal-300/90 tabular-nums break-words">
-        {parts.join(' · ')}
-      </div>
-    );
-  };
 
   const formatPresetValue = (kztValue: number) => {
     if (kztValue === 0) return '0';
@@ -218,7 +193,6 @@ export function SettingsView({
                         }))
                       }
                     />
-                    {renderOtherEquivalents(laborValKzt, `/${t.form.areaUnit}`)}
                     <FieldHintBox
                       open={Boolean(openHints[laborHintKey])}
                       text={t.settings.hints.laborRate}
@@ -251,7 +225,6 @@ export function SettingsView({
                         }))
                       }
                     />
-                    {renderOtherEquivalents(matValKzt, `/${t.form.areaUnit}`)}
                     <FieldHintBox
                       open={Boolean(openHints[matHintKey])}
                       text={t.settings.hints.materialsRate}
@@ -418,55 +391,6 @@ export function SettingsView({
             />
           </div>
         </div>
-
-        {/* Derived cross rate + Auto/Manual controls */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
-          <div className="font-mono text-xs text-slate-300 tabular-nums">
-            {t.settings.derivedRubLabel}: <span className="text-teal-300">{rubToKzt.toFixed(2)} ₸</span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={isRefreshingRates}
-              onClick={onRefreshRates}
-              className="min-h-[40px] px-3 py-1.5 rounded-lg bg-[#131D2E] hover:bg-[#19263C] disabled:opacity-60 border border-slate-700 text-xs font-semibold text-teal-300 inline-flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-teal-400"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingRates ? 'animate-spin' : ''}`} />
-              <span>
-                {isRefreshingRates
-                  ? t.settings.rateStatus.refreshing
-                  : t.settings.rateStatus.refreshBtn}
-              </span>
-            </button>
-
-            {settings.exchangeRates.mode === 'manual' && (
-              <button
-                type="button"
-                onClick={onResetToAutoRates}
-                className="min-h-[40px] px-3 py-1.5 rounded-lg bg-[#131D2E] hover:bg-[#19263C] border border-amber-500/40 text-xs font-semibold text-amber-300 inline-flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-teal-400"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>{t.settings.rateStatus.resetAutoBtn}</span>
-              </button>
-            )}
-          </div>
-        </div>
-
-        {rateRefreshStatus !== 'idle' && (
-          <div
-            role="status"
-            className={`px-3 py-2 rounded-lg text-xs font-medium border ${
-              rateRefreshStatus === 'updated'
-                ? 'bg-emerald-500/12 border-emerald-500/35 text-emerald-200'
-                : 'bg-amber-500/12 border-amber-500/35 text-amber-200'
-            }`}
-          >
-            {rateRefreshStatus === 'updated'
-              ? t.settings.rateStatus.updatedNotice
-              : t.settings.rateStatus.offlineNotice}
-          </div>
-        )}
       </div>
 
       {/* 4. Extra Options Rates (in Active Currency) */}
@@ -503,7 +427,6 @@ export function SettingsView({
                 }))
               }
             />
-            {renderOtherEquivalents(settings.extras.bathroomBaseKzt)}
           </div>
 
           <div className="p-3 rounded-xl bg-[#131D2E] border border-slate-800">
@@ -524,7 +447,6 @@ export function SettingsView({
                 }))
               }
             />
-            {renderOtherEquivalents(settings.extras.demolitionPerSqmKzt, `/${t.form.areaUnit}`)}
           </div>
 
           <div className="p-3 rounded-xl bg-[#131D2E] border border-slate-800">
@@ -545,7 +467,6 @@ export function SettingsView({
                 }))
               }
             />
-            {renderOtherEquivalents(settings.extras.wasteRemovalFixedKzt)}
           </div>
 
           <div className="p-3 rounded-xl bg-[#131D2E] border border-slate-800">
@@ -566,7 +487,6 @@ export function SettingsView({
                 }))
               }
             />
-            {renderOtherEquivalents(settings.extras.wasteRemovalPerSqmKzt, `/${t.form.areaUnit}`)}
           </div>
 
           <div className="p-3 rounded-xl bg-[#131D2E] border border-slate-800 sm:col-span-2">
@@ -593,52 +513,6 @@ export function SettingsView({
                 }));
               }}
               className="w-full min-h-[44px] px-3 rounded-lg bg-[#0A101C] border border-slate-700 font-mono text-sm text-slate-100 focus:border-teal-400 focus:outline-none tabular-nums"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* 5. Contacts */}
-      <div className="space-y-3 pt-2 border-t border-slate-800/80">
-        <h3 className="font-display text-sm sm:text-base font-bold text-slate-200">
-          {t.settings.contactsTitle}
-        </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs text-slate-300 mb-1.5">
-              {t.settings.whatsappLabel}
-            </label>
-            <input
-              type="tel"
-              maxLength={32}
-              value={settings.contacts.whatsappPhone}
-              onChange={(e) => {
-                const val = sanitizePlainText(e.target.value, 32);
-                onUpdateSettings((prev) => ({
-                  ...prev,
-                  contacts: { ...prev.contacts, whatsappPhone: val },
-                }));
-              }}
-              className="w-full min-h-[44px] px-3 rounded-lg bg-[#0A101C] border border-slate-700 font-mono text-sm text-slate-100 focus:border-teal-400 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs text-slate-300 mb-1.5">
-              {t.settings.telegramLabel}
-            </label>
-            <input
-              type="url"
-              maxLength={120}
-              value={settings.contacts.telegramUrl}
-              onChange={(e) => {
-                const val = sanitizePlainText(e.target.value, 120);
-                onUpdateSettings((prev) => ({
-                  ...prev,
-                  contacts: { ...prev.contacts, telegramUrl: val },
-                }));
-              }}
-              className="w-full min-h-[44px] px-3 rounded-lg bg-[#0A101C] border border-slate-700 font-mono text-sm text-slate-100 focus:border-teal-400 focus:outline-none"
             />
           </div>
         </div>
