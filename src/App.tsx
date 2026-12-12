@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, Shield } from 'lucide-react';
+import { ArrowLeft, RefreshCw, Shield } from 'lucide-react';
 import { CalculatorForm } from './components/CalculatorForm';
 import { EstimateView } from './components/EstimateView';
 import { Header } from './components/Header';
@@ -9,17 +9,33 @@ import { RisksView } from './components/RisksView';
 import { SettingsView } from './components/SettingsView';
 import { useLocalCalculatorState } from './hooks/useLocalSettings';
 import { TRANSLATIONS } from './i18n/translations';
-import type { ActiveTab, CurrencyCode, Language, QuoteForm } from './types/calculator';
-import { calculateEstimate, generateRisks } from './utils/calculator';
+import type { ActiveTab, Language, QuoteForm } from './types/calculator';
+import {
+  calculateEstimate,
+  generateRisks,
+  getDerivedRubToKzt,
+  getUsdToKzt,
+  getUsdToRub,
+} from './utils/calculator';
 
 export default function App() {
   const [lang, setLang] = useState<Language>('ru');
-  const [currency, setCurrency] = useState<CurrencyCode>('KZT');
   const [activeTab, setActiveTab] = useState<ActiveTab>('params');
   const [desktopContour, setDesktopContour] = useState<'estimate' | 'risks' | 'quote'>('estimate');
 
-  const { settings, updateSettings, resetSettings, input, setInput } =
-    useLocalCalculatorState();
+  const {
+    settings,
+    updateSettings,
+    resetSettings,
+    input,
+    setInput,
+    currency,
+    setCurrency,
+    isRefreshingRates,
+    rateRefreshStatus,
+    refreshExchangeRates,
+    resetToAutoRates,
+  } = useLocalCalculatorState();
 
   const [quoteForm, setQuoteForm] = useState<QuoteForm>({
     name: '',
@@ -52,6 +68,10 @@ export default function App() {
     [input, estimate, lang]
   );
 
+  const usdToKzt = getUsdToKzt(settings);
+  const usdToRub = getUsdToRub(settings);
+  const rubToKzt = getDerivedRubToKzt(settings);
+
   const handleSelectMobileTab = (tab: ActiveTab) => {
     setActiveTab(tab);
     if (tab === 'estimate' || tab === 'risks' || tab === 'quote') {
@@ -83,7 +103,7 @@ export default function App() {
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-5 pb-24 lg:pb-12">
         {/* Compact Brand Masthead */}
-        <div className="mb-6 pb-5 border-b border-slate-800/80 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
+        <div className="mb-4 pb-4 border-b border-slate-800/80 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
           <div className="space-y-1.5 max-w-3xl">
             <div className="text-xs sm:text-sm font-semibold text-teal-400 tracking-wide">
               {t.brandSubtitle}
@@ -97,6 +117,55 @@ export default function App() {
           <div className="inline-flex items-center gap-2 text-xs text-slate-400 shrink-0">
             <Shield className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
             <span>{t.localFirstBadge}</span>
+          </div>
+        </div>
+
+        {/* Compact Exchange Rate Status Line (Mobile-safe, zero horizontal scroll) */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs text-slate-400">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono tabular-nums">
+            <span className="text-slate-200 font-semibold">{currency}</span>
+            <span aria-hidden="true">·</span>
+            <span>
+              1 USD = {usdToKzt.toFixed(2)} ₸ / {usdToRub.toFixed(2)} ₽
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>1 RUB = {rubToKzt.toFixed(2)} ₸</span>
+            <span aria-hidden="true">·</span>
+            <span
+              className={
+                settings.exchangeRates.mode === 'manual' ? 'text-amber-300' : 'text-teal-300'
+              }
+            >
+              {settings.exchangeRates.mode === 'manual'
+                ? t.settings.rateStatus.manual
+                : t.settings.rateStatus.auto}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              disabled={isRefreshingRates}
+              onClick={() => void refreshExchangeRates()}
+              className="inline-flex items-center gap-1.5 min-h-[34px] text-xs font-medium text-teal-300 hover:text-teal-200 disabled:opacity-60 transition-colors focus-visible:outline-2 focus-visible:outline-teal-400 rounded"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingRates ? 'animate-spin' : ''}`} />
+              <span className="whitespace-nowrap">
+                {isRefreshingRates
+                  ? t.settings.rateStatus.refreshing
+                  : t.settings.rateStatus.refreshBtn}
+              </span>
+            </button>
+
+            {activeTab !== 'settings' && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('settings')}
+                className="min-h-[34px] text-xs font-medium text-slate-300 hover:text-white underline underline-offset-4 transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-teal-400 rounded"
+              >
+                {t.settings.rateStatus.settingsLink}
+              </button>
+            )}
           </div>
         </div>
 
@@ -117,6 +186,10 @@ export default function App() {
               onResetDefaults={resetSettings}
               lang={lang}
               currency={currency}
+              isRefreshingRates={isRefreshingRates}
+              rateRefreshStatus={rateRefreshStatus}
+              onRefreshRates={() => void refreshExchangeRates()}
+              onResetToAutoRates={resetToAutoRates}
             />
           </div>
         ) : (

@@ -112,18 +112,20 @@ export interface Translations {
     title: string;
     subtitle: string;
     localNotice: string;
-    ratesTitle: string;
-    laborRateLabel: string;
-    materialsRateLabel: string;
+    ratesTitlePrefix: string;
+    inCurrencyPrefix: string;
+    laborRatePrefix: string;
+    materialsRatePrefix: string;
     multipliersTitle: string;
     currenciesTitle: string;
-    rubRateLabel: string;
-    usdRateLabel: string;
-    extrasTitle: string;
-    bathroomRateLabel: string;
-    demolitionRateLabel: string;
-    wasteFixedLabel: string;
-    wastePerSqmLabel: string;
+    usdToKztLabel: string;
+    usdToRubLabel: string;
+    derivedRubLabel: string;
+    extrasTitlePrefix: string;
+    bathroomRatePrefix: string;
+    demolitionRatePrefix: string;
+    wasteFixedPrefix: string;
+    wastePerSqmPrefix: string;
     deliveryPctLabel: string;
     contactsTitle: string;
     whatsappLabel: string;
@@ -131,6 +133,21 @@ export interface Translations {
     resetBtn: string;
     resetDone: string;
     savedNotice: string;
+    rateStatus: {
+      auto: string;
+      manual: string;
+      refreshBtn: string;
+      refreshing: string;
+      resetAutoBtn: string;
+      updatedNotice: string;
+      offlineNotice: string;
+      sourceApi: string;
+      sourceCache: string;
+      sourceFallback: string;
+      sourceManual: string;
+      updatedAtPrefix: string;
+      settingsLink: string;
+    };
     materialPresets: {
       none: string;
       economy: string;
@@ -302,18 +319,20 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       title: 'Настройки расценок и контактов',
       subtitle: 'Изменения сохраняются только в localStorage текущего браузера и не передаются третьим лицам.',
       localNotice: 'Локальное хранилище · Данные не покидают устройство',
-      ratesTitle: 'Базовые ставки за м² (в KZT)',
-      laborRateLabel: 'Базовая стоимость работ (₸/м²)',
-      materialsRateLabel: 'Черновые материалы (₸/м²)',
+      ratesTitlePrefix: 'Базовые ставки за м²',
+      inCurrencyPrefix: 'в',
+      laborRatePrefix: 'Базовая стоимость работ',
+      materialsRatePrefix: 'Черновые материалы',
       multipliersTitle: 'Коэффициенты по типу объекта',
-      currenciesTitle: 'Курсы валют (к базовому KZT)',
-      rubRateLabel: '1 RUB в тенге (₸)',
-      usdRateLabel: '1 USD в тенге (₸)',
-      extrasTitle: 'Дополнительные опции и логистика (KZT)',
-      bathroomRateLabel: 'Доплата за каждый санузел (₸)',
-      demolitionRateLabel: 'Демонтаж за м² (₸/м²)',
-      wasteFixedLabel: 'Вывоз мусора: базовый рейс (₸)',
-      wastePerSqmLabel: 'Вывоз мусора: доплата за м² (₸/м²)',
+      currenciesTitle: 'Курсы валют (база 1 USD)',
+      usdToKztLabel: '1 USD в KZT (₸)',
+      usdToRubLabel: '1 USD в RUB (₽)',
+      derivedRubLabel: 'Кросс-курс 1 RUB',
+      extrasTitlePrefix: 'Дополнительные опции и логистика',
+      bathroomRatePrefix: 'Доплата за каждый санузел',
+      demolitionRatePrefix: 'Демонтаж за м²',
+      wasteFixedPrefix: 'Вывоз мусора: базовый рейс',
+      wastePerSqmPrefix: 'Вывоз мусора: доплата за м²',
       deliveryPctLabel: 'Закуп и доставка (% от черновых материалов)',
       contactsTitle: 'Контакты для заявок',
       whatsappLabel: 'Номер WhatsApp',
@@ -321,6 +340,21 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       resetBtn: 'Сбросить к значениям по умолчанию',
       resetDone: 'Настройки сброшены к значениям по умолчанию',
       savedNotice: 'Сохранено локально',
+      rateStatus: {
+        auto: 'Автокурс',
+        manual: 'Ручной курс',
+        refreshBtn: 'Обновить курс',
+        refreshing: 'Обновляем...',
+        resetAutoBtn: 'Сбросить к автокурсу',
+        updatedNotice: 'Актуальные курсы валют обновлены',
+        offlineNotice: 'Сеть недоступна — используется кэшированный или резервный курс',
+        sourceApi: 'сеть',
+        sourceCache: 'кэш 6ч',
+        sourceFallback: 'резерв',
+        sourceManual: 'ручной ввод',
+        updatedAtPrefix: 'обновл.',
+        settingsLink: 'Настроить курс',
+      },
       materialPresets: {
         none: 'Без материалов',
         economy: 'Эконом',
@@ -335,7 +369,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         multipliers:
           'Множитель, корректирующий трудозатраты относительно базовой новостройки (1.00). Например, 1.15 добавляет +15%.',
         currencies:
-          'Базовые ставки хранятся в KZT; при переключении валюты суммы пересчитываются по этим курсам.',
+          'Базовый курс задаётся относительно 1 USD для связки KZT / RUB / USD. Автокурс кэшируется на 6 часов в localStorage; при ручном вводе пересчёт происходит мгновенно.',
         extras:
           'Надбавки за сложные инженерные узлы санузлов, демонтаж, рейсы вывоза мусора и процент на снабжение.',
       },
@@ -496,18 +530,20 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       title: 'Rates & Contacts Settings',
       subtitle: 'Changes are stored exclusively in this browser localStorage and never transmitted externally.',
       localNotice: 'Local Storage · Data never leaves your device',
-      ratesTitle: 'Base Rates per m² (in KZT)',
-      laborRateLabel: 'Base Labor Rate (₸/m²)',
-      materialsRateLabel: 'Rough Materials (₸/m²)',
+      ratesTitlePrefix: 'Base Rates per m²',
+      inCurrencyPrefix: 'in',
+      laborRatePrefix: 'Base Labor Rate',
+      materialsRatePrefix: 'Rough Materials',
       multipliersTitle: 'Property Type Multipliers',
-      currenciesTitle: 'Exchange Rates (per 1 unit in KZT)',
-      rubRateLabel: '1 RUB in KZT (₸)',
-      usdRateLabel: '1 USD in KZT (₸)',
-      extrasTitle: 'Additional Options & Logistics (KZT)',
-      bathroomRateLabel: 'Per Bathroom Surcharge (₸)',
-      demolitionRateLabel: 'Demolition per m² (₸/m²)',
-      wasteFixedLabel: 'Waste Removal Base Trip (₸)',
-      wastePerSqmLabel: 'Waste Removal per m² (₸/m²)',
+      currenciesTitle: 'Exchange Rates (base 1 USD)',
+      usdToKztLabel: '1 USD in KZT (₸)',
+      usdToRubLabel: '1 USD in RUB (₽)',
+      derivedRubLabel: 'Cross rate 1 RUB',
+      extrasTitlePrefix: 'Additional Options & Logistics',
+      bathroomRatePrefix: 'Per Bathroom Surcharge',
+      demolitionRatePrefix: 'Demolition per m²',
+      wasteFixedPrefix: 'Waste Removal Base Trip',
+      wastePerSqmPrefix: 'Waste Removal per m²',
       deliveryPctLabel: 'Procurement & Delivery (% of rough materials)',
       contactsTitle: 'Request Contacts',
       whatsappLabel: 'WhatsApp Phone Number',
@@ -515,6 +551,21 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       resetBtn: 'Reset to Defaults',
       resetDone: 'Settings restored to default values',
       savedNotice: 'Saved locally',
+      rateStatus: {
+        auto: 'Auto rate',
+        manual: 'Manual rate',
+        refreshBtn: 'Refresh rates',
+        refreshing: 'Refreshing...',
+        resetAutoBtn: 'Reset to auto rate',
+        updatedNotice: 'Live exchange rates updated',
+        offlineNotice: 'Network unavailable — using cached or fallback rate',
+        sourceApi: 'live',
+        sourceCache: '6h cache',
+        sourceFallback: 'fallback',
+        sourceManual: 'manual',
+        updatedAtPrefix: 'updated',
+        settingsLink: 'Rate settings',
+      },
       materialPresets: {
         none: 'No materials',
         economy: 'Economy',
@@ -529,7 +580,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         multipliers:
           'Multiplier adjusting labor scope relative to a baseline new build (1.00). For example, 1.15 adds +15%.',
         currencies:
-          'All base rates are stored in KZT; when switching display currency, totals are divided by these rates.',
+          'Rates are anchored to 1 USD for KZT / RUB / USD. Auto rates cache in localStorage for 6 hours; manual edits recalculate immediately.',
         extras:
           'Surcharges for wet-zone MEP (bathrooms), demolition, waste haulage trips, and material logistics percentage.',
       },

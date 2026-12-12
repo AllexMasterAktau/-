@@ -10,6 +10,10 @@ export type ActiveTab = 'params' | 'estimate' | 'risks' | 'quote' | 'settings';
 
 export type RiskSeverity = 'high' | 'medium' | 'low';
 
+export type RateMode = 'auto' | 'manual';
+
+export type RateSource = 'api' | 'cache' | 'fallback' | 'manual';
+
 export interface CalculatorInput {
   objectType: ObjectType;
   area: number; // 15..500 m²
@@ -26,13 +30,20 @@ export interface FormatRateConfig {
   materialsPerSqmKzt: number;
 }
 
+export interface ExchangeRatesConfig {
+  mode: RateMode;
+  usdToKzt: number; // active rate: 1 USD in KZT
+  usdToRub: number; // active rate: 1 USD in RUB
+  autoUsdToKzt: number; // last auto/cached rate
+  autoUsdToRub: number; // last auto/cached rate
+  lastUpdatedAt: number | null;
+  source: RateSource;
+}
+
 export interface ContractorSettings {
   ratesByFormat: Record<RenovationFormat, FormatRateConfig>;
   objectMultipliers: Record<ObjectType, number>;
-  currencyRatesKzt: {
-    RUB: number; // 1 RUB in KZT
-    USD: number; // 1 USD in KZT
-  };
+  exchangeRates: ExchangeRatesConfig;
   extras: {
     bathroomBaseKzt: number;
     demolitionPerSqmKzt: number;

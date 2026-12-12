@@ -1,6 +1,8 @@
 import {
   BASE_CEILING_HEIGHT,
   CURRENCY_SYMBOLS,
+  FALLBACK_USD_TO_KZT,
+  FALLBACK_USD_TO_RUB,
 } from '../constants/defaults';
 import type {
   CalculatorInput,
@@ -14,12 +16,41 @@ import type {
 import { TRANSLATIONS } from '../i18n/translations';
 import { clampNumber, sanitizeArea, sanitizeHeight, sanitizePlainText } from './validation';
 
+export function getUsdToKzt(settings: ContractorSettings): number {
+  return clampNumber(settings.exchangeRates?.usdToKzt, 50, 10000, FALLBACK_USD_TO_KZT);
+}
+
+export function getUsdToRub(settings: ContractorSettings): number {
+  return clampNumber(settings.exchangeRates?.usdToRub, 5, 2000, FALLBACK_USD_TO_RUB);
+}
+
+export function getDerivedRubToKzt(settings: ContractorSettings): number {
+  return getUsdToKzt(settings) / getUsdToRub(settings);
+}
+
 export function getCurrencyDivisor(currency: CurrencyCode, settings: ContractorSettings): number {
   if (currency === 'KZT') return 1;
-  if (currency === 'RUB') {
-    return clampNumber(settings.currencyRatesKzt.RUB, 0.1, 1000, 5.2);
-  }
-  return clampNumber(settings.currencyRatesKzt.USD, 10, 10000, 500);
+  if (currency === 'USD') return getUsdToKzt(settings);
+  return getDerivedRubToKzt(settings);
+}
+
+export function kztToCurrency(
+  kztAmount: number,
+  currency: CurrencyCode,
+  settings: ContractorSettings
+): number {
+  if (!Number.isFinite(kztAmount) || kztAmount < 0) return 0;
+  const divisor = getCurrencyDivisor(currency, settings);
+  return divisor > 0 ? kztAmount / divisor : 0;
+}
+
+export function currencyToKzt(
+  amount: number,
+  currency: CurrencyCode,
+  settings: ContractorSettings
+): number {
+  if (!Number.isFinite(amount) || amount < 0) return 0;
+  return amount * getCurrencyDivisor(currency, settings);
 }
 
 export function roundCurrencyAmount(amount: number, currency: CurrencyCode): number {
@@ -29,12 +60,19 @@ export function roundCurrencyAmount(amount: number, currency: CurrencyCode): num
   return Math.round(amount / 10) * 10;
 }
 
-export function formatMoney(amount: number, currency: CurrencyCode, lang: Language): string {
-  const safe = Number.isFinite(amount) ? Math.max(0, Math.round(amount)) : 0;
+export function formatMoney(
+  amount: number,
+  currency: CurrencyCode,
+  lang: Language,
+  maxFractionDigits = 0
+): string {
+  const safe = Number.isFinite(amount) ? Math.max(0, amount) : 0;
+  const rounded = maxFractionDigits === 0 ? Math.round(safe) : safe;
   const locale = lang === 'ru' ? 'ru-RU' : 'en-US';
   const formatted = new Intl.NumberFormat(locale, {
-    maximumFractionDigits: 0,
-  }).format(safe);
+    minimumFractionDigits: 0,
+    maximumFractionDigits: maxFractionDigits,
+  }).format(rounded);
   const symbol = CURRENCY_SYMBOLS[currency];
   return currency === 'USD' ? `${symbol}${formatted}` : `${formatted} ${symbol}`;
 }
@@ -308,7 +346,8 @@ export function buildQuoteText(
   result: EstimateResult,
   risks: RiskItem[],
   quoteForm: QuoteForm,
-  lang: Language
+  lang: Language,
+  settings?: ContractorSettings
 ): string {
   const t = TRANSLATIONS[lang];
   const isRu = lang === 'ru';
@@ -351,6 +390,13 @@ export function buildQuoteText(
     isRu ? `• Доп. параметры: ${extrasList.join(', ')}` : `• Options: ${extrasList.join(', ')}`,
     '',
     isRu ? `ПРЕДВАРИТЕЛЬНАЯ СМЕТА (${result.currency}):` : `PRELIMINARY ESTIMATE (${result.currency}):`,
+    ...(settings
+      ? [
+          isRu
+            ? `• Курс расчёта: 1 USD = ${getUsdToKzt(settings).toFixed(2)} ₸ / ${getUsdToRub(settings).toFixed(2)} ₽`
+            : `• Exchange rate: 1 USD = ${getUsdToKzt(settings).toFixed(2)} ₸ / ${getUsdToRub(settings).toFixed(2)} ₽`,
+        ]
+      : []),
     isRu
       ? `• Бюджет От — До: ${formatMoney(result.minTotal, result.currency, lang)} — ${formatMoney(result.maxTotal, result.currency, lang)}`
       : `• Budget Range: ${formatMoney(result.minTotal, result.currency, lang)} — ${formatMoney(result.maxTotal, result.currency, lang)}`,

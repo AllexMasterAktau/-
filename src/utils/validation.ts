@@ -2,10 +2,12 @@ import {
   AREA_MAX,
   AREA_MIN,
   DEFAULT_SETTINGS,
+  FALLBACK_USD_TO_KZT,
+  FALLBACK_USD_TO_RUB,
   HEIGHT_MAX,
   HEIGHT_MIN,
 } from '../constants/defaults';
-import type { ContractorSettings } from '../types/calculator';
+import type { ContractorSettings, CurrencyCode } from '../types/calculator';
 
 /**
  * Clamps a numeric value to [min, max] with NaN/Infinity fallback.
@@ -18,7 +20,8 @@ export function clampNumber(value: number, min: number, max: number, fallback: n
 }
 
 /**
- * Parses a user-provided numeric input safely, guarding against negative/zero/NaN values.
+ * Parses a user-provided numeric input safely (supporting both '.' and ',' decimal separators),
+ * guarding against negative/zero/NaN values.
  */
 export function parseSafeNumber(
   raw: string | number,
@@ -26,9 +29,18 @@ export function parseSafeNumber(
   max: number,
   fallback: number
 ): number {
-  const normalized = typeof raw === 'string' ? raw.replace(',', '.').trim() : raw;
+  const normalized =
+    typeof raw === 'string' ? raw.replace(/\s+/g, '').replace(',', '.').trim() : raw;
+  if (normalized === '') return fallback;
   const parsed = typeof normalized === 'number' ? normalized : Number(normalized);
   return clampNumber(parsed, min, max, fallback);
+}
+
+export function sanitizeCurrency(raw: unknown): CurrencyCode {
+  if (raw === 'KZT' || raw === 'RUB' || raw === 'USD') {
+    return raw;
+  }
+  return 'KZT';
 }
 
 export function sanitizeArea(value: number): number {
@@ -80,7 +92,10 @@ export function sanitizeTelegramUrl(rawUrl: string): string {
   }
   try {
     const parsed = new URL(trimmed.startsWith('http') ? trimmed : `https://${trimmed}`);
-    if (parsed.protocol === 'https:' && (parsed.hostname === 't.me' || parsed.hostname === 'telegram.me')) {
+    if (
+      parsed.protocol === 'https:' &&
+      (parsed.hostname === 't.me' || parsed.hostname === 'telegram.me')
+    ) {
       return parsed.toString();
     }
   } catch {
@@ -104,13 +119,63 @@ export function extractTelegramHandle(rawUrl: string): string {
 }
 
 /**
- * Validates and repairs an entire ContractorSettings object loaded from localStorage.
+ * Validates and repairs an entire ContractorSettings object loaded from localStorage,
+ * including backward-compatible migration from legacy currencyRatesKzt format.
  */
 export function validateSettings(candidate: unknown): ContractorSettings {
   if (!candidate || typeof candidate !== 'object') {
     return structuredClone(DEFAULT_SETTINGS);
   }
-  const c = candidate as Partial<ContractorSettings>;
+  const c = candidate as Partial<ContractorSettings> & {
+    currencyRatesKzt?: { RUB?: number; USD?: number };
+  };
+
+  // Migrate legacy currencyRatesKzt if exchangeRates is absent
+  let fallbackUsdToKzt = FALLBACK_USD_TO_KZT;
+  let fallbackUsdToRub = FALLBACK_USD_TO_RUB;
+  if (!c.exchangeRates && c.currencyRatesKzt) {
+    const legacyUsd = clampNumber(Number(c.currencyRatesKzt.USD), 50, 10000, FALLBACK_USD_TO_KZT);
+    const legacyRubKzt = clampNumber(Number(c.currencyRatesKzt.RUB), 0.1, 1000, 5.2);
+    fallbackUsdToKzt = legacyUsd;
+    fallbackUsdToRub = clampNumber(
+      Math.round((legacyUsd / legacyRubKzt) * 100) / 100,
+      5,
+      2000,
+      FALLBACK_USD_TO_RUB
+    );
+  }
+
+  const rawRates = c.exchangeRates;
+  const mode = rawRates?.mode === 'manual' ? 'manual' : 'auto';
+  const validSources = ['api', 'cache', 'fallback', 'manual'] as const;
+  const source = validSources.includes(rawRates?.source as (typeof validSources)[number])
+    ? (rawRates?.source as (typeof validSources)[number])
+    : mode === 'manual'
+      ? 'manual'
+      : 'fallback';
+
+  const autoUsdToKzt = clampNumber(
+    Number(rawRates?.autoUsdToKzt),
+    50,
+    10000,
+    fallbackUsdToKzt
+  );
+  const autoUsdToRub = clampNumber(
+    Number(rawRates?.autoUsdToRub),
+    5,
+    2000,
+    fallbackUsdToRub
+  );
+
+  const usdToKzt = clampNumber(Number(rawRates?.usdToKzt), 50, 10000, autoUsdToKzt);
+  const usdToRub = clampNumber(Number(rawRates?.usdToRub), 5, 2000, autoUsdToRub);
+  const lastUpdatedAt =
+    rawRates?.lastUpdatedAt !== null &&
+    rawRates?.lastUpdatedAt !== undefined &&
+    Number.isFinite(Number(rawRates.lastUpdatedAt)) &&
+    Number(rawRates.lastUpdatedAt) > 0
+      ? Number(rawRates.lastUpdatedAt)
+      : null;
 
   return {
     ratesByFormat: {
@@ -183,9 +248,14 @@ export function validateSettings(candidate: unknown): ContractorSettings {
         DEFAULT_SETTINGS.objectMultipliers.commercial
       ),
     },
-    currencyRatesKzt: {
-      RUB: clampNumber(Number(c.currencyRatesKzt?.RUB), 0.1, 1000, DEFAULT_SETTINGS.currencyRatesKzt.RUB),
-      USD: clampNumber(Number(c.currencyRatesKzt?.USD), 10, 10000, DEFAULT_SETTINGS.currencyRatesKzt.USD),
+    exchangeRates: {
+      mode,
+      usdToKzt,
+      usdToRub,
+      autoUsdToKzt,
+      autoUsdToRub,
+      lastUpdatedAt,
+      source,
     },
     extras: {
       bathroomBaseKzt: clampNumber(

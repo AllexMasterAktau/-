@@ -67,8 +67,8 @@ export function QuoteExportView({
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
 
   const quoteText = useMemo(
-    () => buildQuoteText(input, estimate, risks, quoteForm, lang),
-    [input, estimate, risks, quoteForm, lang]
+    () => buildQuoteText(input, estimate, risks, quoteForm, lang, settings),
+    [input, estimate, risks, quoteForm, lang, settings]
   );
 
   const whatsappHref = useMemo(

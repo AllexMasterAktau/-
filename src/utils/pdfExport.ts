@@ -8,7 +8,7 @@ import type {
   RiskItem,
 } from '../types/calculator';
 import { TRANSLATIONS } from '../i18n/translations';
-import { formatMoney } from './calculator';
+import { formatMoney, getUsdToKzt, getUsdToRub } from './calculator';
 import { sanitizePlainText } from './validation';
 
 const PAGE_W = 1240; // A4 width @ 150 DPI equivalent for razor-sharp PDF text
@@ -201,11 +201,15 @@ export async function generateEstimatePdf(
   {
     const { ctx } = state;
     ctx.fillStyle = '#0F172A';
-    ctx.fillRect(MARGIN_X, state.y, CONTENT_W, 148);
+    ctx.fillRect(MARGIN_X, state.y, CONTENT_W, 174);
 
     ctx.fillStyle = '#94A3B8';
     ctx.font = `600 16px ${fontBody}`;
-    ctx.fillText(t.estimate.rangeLabel.toUpperCase(), MARGIN_X + 28, state.y + 36);
+    ctx.fillText(
+      `${t.estimate.rangeLabel.toUpperCase()} (${result.currency})`,
+      MARGIN_X + 28,
+      state.y + 36
+    );
 
     const rangeText = `${formatMoney(result.minTotal, result.currency, lang)}  —  ${formatMoney(
       result.maxTotal,
@@ -229,9 +233,16 @@ export async function generateEstimatePdf(
         )}/m²  ·  Adj. area: ${result.volumes.effectiveArea} m²`;
     ctx.fillStyle = '#E2E8F0';
     ctx.font = `500 17px ${fontBody}`;
-    ctx.fillText(metaLine, MARGIN_X + 28, state.y + 122);
+    ctx.fillText(metaLine, MARGIN_X + 28, state.y + 120);
 
-    state.y += 178;
+    const rateLine = isRu
+      ? `Валюта: ${result.currency}  ·  Курс: 1 USD = ${getUsdToKzt(settings).toFixed(2)} ₸ / ${getUsdToRub(settings).toFixed(2)} ₽`
+      : `Currency: ${result.currency}  ·  Rate: 1 USD = ${getUsdToKzt(settings).toFixed(2)} ₸ / ${getUsdToRub(settings).toFixed(2)} ₽`;
+    ctx.fillStyle = '#94A3B8';
+    ctx.font = `500 15px ${fontMono}`;
+    ctx.fillText(rateLine, MARGIN_X + 28, state.y + 150);
+
+    state.y += 202;
   }
 
   // Parameters & Volumes Section

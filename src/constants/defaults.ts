@@ -14,6 +14,10 @@ export const CURRENCY_SYMBOLS: Record<CurrencyCode, string> = {
   USD: '$',
 };
 
+export const FALLBACK_USD_TO_KZT = 500;
+export const FALLBACK_USD_TO_RUB = 96;
+export const EXCHANGE_RATE_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
+
 export const DEFAULT_CALCULATOR_INPUT: CalculatorInput = {
   objectType: 'new_build',
   area: 68,
@@ -46,9 +50,14 @@ export const DEFAULT_SETTINGS: ContractorSettings = {
     house: 1.12,
     commercial: 1.08,
   },
-  currencyRatesKzt: {
-    RUB: 5.2,
-    USD: 500,
+  exchangeRates: {
+    mode: 'auto',
+    usdToKzt: FALLBACK_USD_TO_KZT,
+    usdToRub: FALLBACK_USD_TO_RUB,
+    autoUsdToKzt: FALLBACK_USD_TO_KZT,
+    autoUsdToRub: FALLBACK_USD_TO_RUB,
+    lastUpdatedAt: null,
+    source: 'fallback',
   },
   extras: {
     bathroomBaseKzt: 380000,
@@ -65,3 +74,5 @@ export const DEFAULT_SETTINGS: ContractorSettings = {
 
 export const SETTINGS_STORAGE_KEY = 'ibs_renovation_calc_settings_v1';
 export const INPUT_STORAGE_KEY = 'ibs_renovation_calc_input_v1';
+export const CURRENCY_STORAGE_KEY = 'ibs_renovation_calc_currency_v1';
+export const RATES_CACHE_STORAGE_KEY = 'ibs_renovation_calc_rates_cache_v1';
