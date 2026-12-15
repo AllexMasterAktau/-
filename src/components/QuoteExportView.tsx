@@ -3,14 +3,17 @@ import { Check, Copy, FileDown, MessageCircle, Send } from 'lucide-react';
 import { TRANSLATIONS } from '../i18n/translations';
 import type {
   CalculatorInput,
+  CalculatorMode,
   ContractorSettings,
+  DetailedEstimateResult,
   EstimateResult,
   Language,
   QuoteForm,
   RiskItem,
 } from '../types/calculator';
 import { buildQuoteText } from '../utils/calculator';
-import { generateEstimatePdf } from '../utils/pdfExport';
+import { buildDetailedQuoteText } from '../utils/detailedCalculator';
+import { generateDetailedEstimatePdf, generateEstimatePdf } from '../utils/pdfExport';
 import {
   buildWhatsAppUrl,
   extractTelegramHandle,
@@ -21,6 +24,8 @@ import {
 interface QuoteExportViewProps {
   input: CalculatorInput;
   estimate: EstimateResult;
+  detailedEstimate?: DetailedEstimateResult;
+  calcMode?: CalculatorMode;
   risks: RiskItem[];
   settings: ContractorSettings;
   quoteForm: QuoteForm;
@@ -56,6 +61,8 @@ async function copyTextSafely(text: string): Promise<boolean> {
 export function QuoteExportView({
   input,
   estimate,
+  detailedEstimate,
+  calcMode = 'express',
   risks,
   settings,
   quoteForm,
@@ -67,8 +74,11 @@ export function QuoteExportView({
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
 
   const quoteText = useMemo(
-    () => buildQuoteText(input, estimate, risks, quoteForm, lang, settings),
-    [input, estimate, risks, quoteForm, lang, settings]
+    () =>
+      calcMode === 'detailed' && detailedEstimate
+        ? buildDetailedQuoteText(detailedEstimate, quoteForm, settings, lang)
+        : buildQuoteText(input, estimate, risks, quoteForm, lang, settings),
+    [calcMode, detailedEstimate, input, estimate, risks, quoteForm, lang, settings]
   );
 
   const whatsappHref = useMemo(
@@ -107,7 +117,11 @@ export function QuoteExportView({
     if (isGeneratingPdf) return;
     setIsGeneratingPdf(true);
     try {
-      await generateEstimatePdf(input, estimate, risks, quoteForm, settings, lang);
+      if (calcMode === 'detailed' && detailedEstimate) {
+        await generateDetailedEstimatePdf(detailedEstimate, quoteForm, settings, lang);
+      } else {
+        await generateEstimatePdf(input, estimate, risks, quoteForm, settings, lang);
+      }
       showTempNotice(t.quote.pdfSuccess);
     } finally {
       setIsGeneratingPdf(false);

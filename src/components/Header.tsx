@@ -4,18 +4,16 @@ import { CURRENCY_SYMBOLS } from '../constants/defaults';
 
 interface HeaderProps {
   lang: Language;
-  onLangChange: (lang: Language) => void;
   currency: CurrencyCode;
   onCurrencyChange: (currency: CurrencyCode) => void;
   onOpenSettings: () => void;
   isSettingsActive: boolean;
 }
 
-const CURRENCIES: CurrencyCode[] = ['KZT', 'RUB', 'USD'];
+const CURRENCIES: CurrencyCode[] = ['KZT', 'RUB'];
 
 export function Header({
   lang,
-  onLangChange,
   currency,
   onCurrencyChange,
   onOpenSettings,
@@ -58,31 +56,6 @@ export function Header({
                   }`}
                 >
                   {code} {CURRENCY_SYMBOLS[code]}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Language segmented switch */}
-          <div
-            role="group"
-            aria-label="Language"
-            className="flex items-center p-0.5 rounded-lg bg-[#0F1725] border border-slate-800"
-          >
-            {(['ru', 'en'] as Language[]).map((l) => {
-              const active = lang === l;
-              return (
-                <button
-                  key={l}
-                  type="button"
-                  onClick={() => onLangChange(l)}
-                  className={`min-h-[38px] px-2.5 text-xs font-mono font-semibold uppercase rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-teal-400 ${
-                    active
-                      ? 'bg-slate-800 text-slate-100'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  {l.toUpperCase()}
                 </button>
               );
             })}

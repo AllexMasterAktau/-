@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, RefreshCw, Shield } from 'lucide-react';
+import { ArrowLeft, MessageCircle, Send } from 'lucide-react';
 import { CalculatorForm } from './components/CalculatorForm';
+import { DetailedCalculatorForm } from './components/DetailedCalculatorForm';
 import { EstimateView } from './components/EstimateView';
 import { Header } from './components/Header';
 import { MobileBottomNav } from './components/MobileBottomNav';
@@ -10,16 +11,11 @@ import { SettingsView } from './components/SettingsView';
 import { useLocalCalculatorState } from './hooks/useLocalSettings';
 import { TRANSLATIONS } from './i18n/translations';
 import type { ActiveTab, Language, QuoteForm } from './types/calculator';
-import {
-  calculateEstimate,
-  generateRisks,
-  getDerivedRubToKzt,
-  getUsdToKzt,
-  getUsdToRub,
-} from './utils/calculator';
+import { calculateEstimate, generateRisks } from './utils/calculator';
+import { calculateDetailedEstimate } from './utils/detailedCalculator';
 
 export default function App() {
-  const [lang, setLang] = useState<Language>('ru');
+  const lang: Language = 'ru';
   const [activeTab, setActiveTab] = useState<ActiveTab>('params');
   const [desktopContour, setDesktopContour] = useState<'estimate' | 'risks' | 'quote'>('estimate');
 
@@ -29,10 +25,12 @@ export default function App() {
     resetSettings,
     input,
     setInput,
+    detailedInput,
+    setDetailedInput,
+    calcMode,
+    setCalcMode,
     currency,
     setCurrency,
-    isRefreshingRates,
-    refreshExchangeRates,
   } = useLocalCalculatorState();
 
   const [quoteForm, setQuoteForm] = useState<QuoteForm>({
@@ -43,32 +41,28 @@ export default function App() {
 
   const t = TRANSLATIONS[lang];
 
-  const handleLanguageChange = (nextLang: Language) => {
-    setLang(nextLang);
-    setQuoteForm((prev) => {
-      if (prev.city === 'Актау' && nextLang === 'en') {
-        return { ...prev, city: 'Aktau' };
-      }
-      if (prev.city === 'Aktau' && nextLang === 'ru') {
-        return { ...prev, city: 'Актау' };
-      }
-      return prev;
-    });
-  };
-
   const estimate = useMemo(
     () => calculateEstimate(input, settings, currency),
     [input, settings, currency]
   );
 
-  const risks = useMemo(
-    () => generateRisks(input, estimate, lang),
-    [input, estimate, lang]
+  const detailedEstimate = useMemo(
+    () => calculateDetailedEstimate(detailedInput, settings, currency, lang),
+    [detailedInput, settings, currency, lang]
   );
 
-  const usdToKzt = getUsdToKzt(settings);
-  const usdToRub = getUsdToRub(settings);
-  const rubToKzt = getDerivedRubToKzt(settings);
+  const risksInput = useMemo(() => {
+    if (calcMode !== 'detailed' || detailedEstimate.totalFloorArea < 15) return input;
+    return {
+      ...input,
+      area: Math.min(500, Math.max(15, Math.round(detailedEstimate.totalFloorArea))),
+    };
+  }, [calcMode, detailedEstimate.totalFloorArea, input]);
+
+  const risks = useMemo(
+    () => generateRisks(risksInput, estimate, lang),
+    [risksInput, estimate, lang]
+  );
 
   const handleSelectMobileTab = (tab: ActiveTab) => {
     setActiveTab(tab);
@@ -92,7 +86,6 @@ export default function App() {
     <div id="top" className="min-h-screen flex flex-col bg-[#080D16] text-slate-100">
       <Header
         lang={lang}
-        onLangChange={handleLanguageChange}
         currency={currency}
         onCurrencyChange={setCurrency}
         onOpenSettings={handleToggleDesktopSettings}
@@ -101,7 +94,7 @@ export default function App() {
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-5 pb-24 lg:pb-12">
         {/* Compact Brand Masthead */}
-        <div className="mb-4 pb-4 border-b border-slate-800/80 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
+        <div className="mb-6 pb-4 border-b border-slate-800/80">
           <div className="space-y-1.5 max-w-3xl">
             <div className="text-xs sm:text-sm font-semibold text-teal-400 tracking-wide">
               {t.brandSubtitle}
@@ -110,60 +103,6 @@ export default function App() {
               {t.appTitle}
             </h1>
             <p className="text-sm text-slate-400 leading-relaxed">{t.appLead}</p>
-          </div>
-
-          <div className="inline-flex items-center gap-2 text-xs text-slate-400 shrink-0">
-            <Shield className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-            <span>{t.localFirstBadge}</span>
-          </div>
-        </div>
-
-        {/* Compact Exchange Rate Status Line (Mobile-safe, zero horizontal scroll) */}
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs text-slate-400">
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono tabular-nums">
-            <span className="text-slate-200 font-semibold">{currency}</span>
-            <span aria-hidden="true">·</span>
-            <span>
-              1 USD = {usdToKzt.toFixed(2)} ₸ / {usdToRub.toFixed(2)} ₽
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>1 RUB = {rubToKzt.toFixed(2)} ₸</span>
-            <span aria-hidden="true">·</span>
-            <span
-              className={
-                settings.exchangeRates.mode === 'manual' ? 'text-amber-300' : 'text-teal-300'
-              }
-            >
-              {settings.exchangeRates.mode === 'manual'
-                ? t.settings.rateStatus.manual
-                : t.settings.rateStatus.auto}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              disabled={isRefreshingRates}
-              onClick={() => void refreshExchangeRates()}
-              className="inline-flex items-center gap-1.5 min-h-[34px] text-xs font-medium text-teal-300 hover:text-teal-200 disabled:opacity-60 transition-colors focus-visible:outline-2 focus-visible:outline-teal-400 rounded"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingRates ? 'animate-spin' : ''}`} />
-              <span className="whitespace-nowrap">
-                {isRefreshingRates
-                  ? t.settings.rateStatus.refreshing
-                  : t.settings.rateStatus.refreshBtn}
-              </span>
-            </button>
-
-            {activeTab !== 'settings' && (
-              <button
-                type="button"
-                onClick={() => setActiveTab('settings')}
-                className="min-h-[34px] text-xs font-medium text-slate-300 hover:text-white underline underline-offset-4 transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-teal-400 rounded"
-              >
-                {t.settings.rateStatus.settingsLink}
-              </button>
-            )}
           </div>
         </div>
 
@@ -189,19 +128,62 @@ export default function App() {
         ) : (
           <>
             {/* Mobile Single-Active-Tab View (< lg) */}
-            <div className="lg:hidden">
+            <div className="lg:hidden space-y-4">
               {activeTab === 'params' && (
-                <CalculatorForm
-                  input={input}
-                  onChange={setInput}
-                  estimate={estimate}
-                  lang={lang}
-                  onJumpToEstimate={() => handleJumpToContour('estimate')}
-                />
+                <>
+                  <div
+                    role="tablist"
+                    aria-label="Calculator Mode"
+                    className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#0F1725] border border-slate-800"
+                  >
+                    {(['express', 'detailed'] as const).map((mode) => {
+                      const active = calcMode === mode;
+                      return (
+                        <button
+                          key={mode}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => setCalcMode(mode)}
+                          className={`min-h-[44px] px-3 py-2 rounded-lg text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-teal-400 ${
+                            active
+                              ? 'bg-teal-500/20 text-teal-200 border border-teal-500/40'
+                              : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                          }`}
+                        >
+                          {t.calcModes[mode]}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {calcMode === 'express' ? (
+                    <CalculatorForm
+                      input={input}
+                      onChange={setInput}
+                      estimate={estimate}
+                      lang={lang}
+                      onJumpToEstimate={() => handleJumpToContour('estimate')}
+                    />
+                  ) : (
+                    <DetailedCalculatorForm
+                      input={detailedInput}
+                      onChange={setDetailedInput}
+                      settings={settings}
+                      result={detailedEstimate}
+                      currency={currency}
+                      lang={lang}
+                      onJumpToEstimate={() => handleJumpToContour('estimate')}
+                      onOpenSettings={() => setActiveTab('settings')}
+                    />
+                  )}
+                </>
               )}
               {activeTab === 'estimate' && (
                 <EstimateView
                   estimate={estimate}
+                  detailedEstimate={detailedEstimate}
+                  calcMode={calcMode}
                   lang={lang}
                   onGoToRisks={() => handleJumpToContour('risks')}
                   onGoToQuote={() => handleJumpToContour('quote')}
@@ -218,6 +200,8 @@ export default function App() {
                 <QuoteExportView
                   input={input}
                   estimate={estimate}
+                  detailedEstimate={detailedEstimate}
+                  calcMode={calcMode}
                   risks={risks}
                   settings={settings}
                   quoteForm={quoteForm}
@@ -229,14 +213,53 @@ export default function App() {
 
             {/* Desktop 2-Column Analytical Terminal (>= lg) */}
             <div className="hidden lg:grid lg:grid-cols-12 lg:gap-6 items-start">
-              <div className="lg:col-span-5">
-                <CalculatorForm
-                  input={input}
-                  onChange={setInput}
-                  estimate={estimate}
-                  lang={lang}
-                  onJumpToEstimate={() => handleJumpToContour('estimate')}
-                />
+              <div className="lg:col-span-5 space-y-4">
+                <div
+                  role="tablist"
+                  aria-label="Calculator Mode"
+                  className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#0F1725] border border-slate-800"
+                >
+                  {(['express', 'detailed'] as const).map((mode) => {
+                    const active = calcMode === mode;
+                    return (
+                      <button
+                        key={mode}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setCalcMode(mode)}
+                        className={`min-h-[44px] px-3 py-2 rounded-lg text-xs xl:text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-teal-400 ${
+                          active
+                            ? 'bg-teal-500/20 text-teal-200 border border-teal-500/40'
+                            : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                        }`}
+                      >
+                        {t.calcModes[mode]}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {calcMode === 'express' ? (
+                  <CalculatorForm
+                    input={input}
+                    onChange={setInput}
+                    estimate={estimate}
+                    lang={lang}
+                    onJumpToEstimate={() => handleJumpToContour('estimate')}
+                  />
+                ) : (
+                  <DetailedCalculatorForm
+                    input={detailedInput}
+                    onChange={setDetailedInput}
+                    settings={settings}
+                    result={detailedEstimate}
+                    currency={currency}
+                    lang={lang}
+                    onJumpToEstimate={() => handleJumpToContour('estimate')}
+                    onOpenSettings={() => setActiveTab('settings')}
+                  />
+                )}
               </div>
 
               <div className="lg:col-span-7 space-y-5">
@@ -276,6 +299,8 @@ export default function App() {
                 {desktopContour === 'estimate' && (
                   <EstimateView
                     estimate={estimate}
+                    detailedEstimate={detailedEstimate}
+                    calcMode={calcMode}
                     lang={lang}
                     onGoToRisks={() => handleJumpToContour('risks')}
                     onGoToQuote={() => handleJumpToContour('quote')}
@@ -294,6 +319,8 @@ export default function App() {
                   <QuoteExportView
                     input={input}
                     estimate={estimate}
+                    detailedEstimate={detailedEstimate}
+                    calcMode={calcMode}
                     risks={risks}
                     settings={settings}
                     quoteForm={quoteForm}
@@ -313,9 +340,33 @@ export default function App() {
       </main>
 
       <footer className="border-t border-slate-800/80 bg-[#0A101C] pb-20 lg:pb-6">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-400">
-          <span className="font-semibold text-slate-200">{t.brandName}</span>
-          <span>{t.brandSubtitle}</span>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 space-y-3 text-xs text-slate-400">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <span className="font-semibold text-slate-200">{t.brandName}</span>
+            <span>{t.brandSubtitle}</span>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-1">
+            <a
+              href="https://wa.me/77712213000"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-200 font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-colors focus-visible:outline-2 focus-visible:outline-teal-400"
+            >
+              <MessageCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>WhatsApp: Связь с разработчиком</span>
+            </a>
+
+            <a
+              href="https://t.me/AllexMaster"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[44px] px-4 py-2.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-200 font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-colors focus-visible:outline-2 focus-visible:outline-teal-400"
+            >
+              <Send className="w-4 h-4 text-sky-400 shrink-0" />
+              <span>Telegram: Связь с разработчиком</span>
+            </a>
+          </div>
         </div>
       </footer>
 

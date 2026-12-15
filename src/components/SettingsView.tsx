@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Check, Lock, RotateCcw } from 'lucide-react';
+import { useState } from 'react';
+import { Check, RotateCcw } from 'lucide-react';
 import { CURRENCY_SYMBOLS } from '../constants/defaults';
 import { TRANSLATIONS } from '../i18n/translations';
 import type {
@@ -9,16 +9,11 @@ import type {
   ObjectType,
   RenovationFormat,
 } from '../types/calculator';
-import {
-  formatMoney,
-  getCurrencyDivisor,
-  getUsdToKzt,
-  getUsdToRub,
-  kztToCurrency,
-} from '../utils/calculator';
+import { formatMoney, getCurrencyDivisor, kztToCurrency } from '../utils/calculator';
 import { parseSafeNumber } from '../utils/validation';
 import { CurrencyNumericInput } from './CurrencyNumericInput';
 import { FieldHintBox, FieldHintButton } from './FieldHint';
+import { ServiceCatalogSettings } from './ServiceCatalogSettings';
 
 interface SettingsViewProps {
   settings: ContractorSettings;
@@ -37,56 +32,6 @@ const MATERIAL_PRESETS_KZT = [
   { key: 'premium' as const, kzt: 25000 },
 ];
 
-interface RateDecimalInputProps {
-  value: number;
-  min: number;
-  max: number;
-  onCommit: (next: number) => void;
-  ariaLabel: string;
-}
-
-function RateDecimalInput({ value, min, max, onCommit, ariaLabel }: RateDecimalInputProps) {
-  const [focused, setFocused] = useState(false);
-  const [draft, setDraft] = useState(() => String(value));
-
-  useEffect(() => {
-    if (!focused) {
-      setDraft(String(Math.round(value * 100) / 100));
-    }
-  }, [value, focused]);
-
-  return (
-    <input
-      type="text"
-      inputMode="decimal"
-      aria-label={ariaLabel}
-      value={focused ? draft : String(Math.round(value * 100) / 100)}
-      onFocus={() => {
-        setFocused(true);
-        setDraft(String(Math.round(value * 100) / 100));
-      }}
-      onChange={(e) => {
-        const cleaned = e.target.value.replace(/[^\d.,]/g, '');
-        setDraft(cleaned);
-        const norm = cleaned.replace(',', '.').trim();
-        if (norm === '' || norm === '.' || norm.endsWith('.')) return;
-        const parsed = Number(norm);
-        if (Number.isFinite(parsed) && parsed >= min && parsed <= max) {
-          onCommit(Math.round(parsed * 100) / 100);
-        }
-      }}
-      onBlur={() => {
-        setFocused(false);
-        const safe = parseSafeNumber(draft, min, max, value);
-        const rounded = Math.round(safe * 100) / 100;
-        onCommit(rounded);
-        setDraft(String(rounded));
-      }}
-      className="w-full min-h-[44px] px-3 rounded-lg bg-[#0A101C] border border-slate-700 font-mono text-sm text-slate-100 focus:border-teal-400 focus:outline-none tabular-nums"
-    />
-  );
-}
-
 export function SettingsView({
   settings,
   onUpdateSettings,
@@ -101,14 +46,11 @@ export function SettingsView({
     setOpenHints((prev) => ({ ...prev, [key]: !prev[key] }));
 
   const sym = CURRENCY_SYMBOLS[currency];
-  const usdToKzt = getUsdToKzt(settings);
-  const usdToRub = getUsdToRub(settings);
 
   const formatPresetValue = (kztValue: number) => {
     if (kztValue === 0) return '0';
     const converted = kztToCurrency(kztValue, currency, settings);
-    const digits = currency === 'USD' && converted < 100 ? 1 : 0;
-    return formatMoney(converted, currency, lang, digits);
+    return formatMoney(converted, currency, lang, 0);
   };
 
   const handleReset = () => {
@@ -117,35 +59,12 @@ export function SettingsView({
     window.setTimeout(() => setResetToast(false), 3000);
   };
 
-  const sourceLabelMap = {
-    api: t.settings.rateStatus.sourceApi,
-    cache: t.settings.rateStatus.sourceCache,
-    fallback: t.settings.rateStatus.sourceFallback,
-    manual: t.settings.rateStatus.sourceManual,
-  } as const;
-
-  const updatedTimeStr = settings.exchangeRates.lastUpdatedAt
-    ? new Intl.DateTimeFormat(lang === 'ru' ? 'ru-RU' : 'en-US', {
-        hour: '2-digit',
-        minute: '2-digit',
-        day: '2-digit',
-        month: '2-digit',
-      }).format(new Date(settings.exchangeRates.lastUpdatedAt))
-    : null;
-
   return (
     <section className="bg-[#0F1725] border border-slate-800/90 rounded-2xl p-4 sm:p-6 space-y-6">
-      <div className="pb-4 border-b border-slate-800/80 space-y-1.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-lg sm:text-xl font-bold text-slate-100">
-            {t.settings.title}
-          </h2>
-          <span className="inline-flex items-center gap-1.5 text-xs text-teal-300 font-medium">
-            <Lock className="w-3.5 h-3.5" />
-            {t.settings.savedNotice}
-          </span>
-        </div>
-        <p className="text-sm text-slate-400 leading-relaxed">{t.settings.subtitle}</p>
+      <div className="pb-4 border-b border-slate-800/80">
+        <h2 className="font-display text-lg sm:text-xl font-bold text-slate-100">
+          {t.settings.title}
+        </h2>
       </div>
 
       {/* 1. Base Rates per m² (in Active Currency) */}
@@ -319,81 +238,7 @@ export function SettingsView({
         </div>
       </div>
 
-      {/* 3. Currency Exchange Rates (Auto + Manual, Base 1 USD) */}
-      <div className="space-y-3 pt-2 border-t border-slate-800/80">
-        <div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <h3 className="font-display text-sm sm:text-base font-bold text-slate-200">
-                {t.settings.currenciesTitle}
-              </h3>
-              <FieldHintButton
-                open={Boolean(openHints.currencies)}
-                onToggle={() => toggleHint('currencies')}
-                ariaLabel={`${t.form.hints.toggleAria}: ${t.settings.currenciesTitle}`}
-              />
-            </div>
-            <span className="text-xs font-mono text-slate-400">
-              {settings.exchangeRates.mode === 'manual'
-                ? t.settings.rateStatus.manual
-                : t.settings.rateStatus.auto}{' '}
-              · {sourceLabelMap[settings.exchangeRates.source]}
-              {updatedTimeStr ? ` · ${t.settings.rateStatus.updatedAtPrefix} ${updatedTimeStr}` : ''}
-            </span>
-          </div>
-          <FieldHintBox open={Boolean(openHints.currencies)} text={t.settings.hints.currencies} />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="p-3 rounded-xl bg-[#131D2E] border border-slate-800">
-            <label className="block text-xs text-slate-300 mb-1.5">
-              {t.settings.usdToKztLabel}
-            </label>
-            <RateDecimalInput
-              value={usdToKzt}
-              min={50}
-              max={10000}
-              ariaLabel={t.settings.usdToKztLabel}
-              onCommit={(val) =>
-                onUpdateSettings((prev) => ({
-                  ...prev,
-                  exchangeRates: {
-                    ...prev.exchangeRates,
-                    mode: 'manual',
-                    source: 'manual',
-                    usdToKzt: val,
-                  },
-                }))
-              }
-            />
-          </div>
-
-          <div className="p-3 rounded-xl bg-[#131D2E] border border-slate-800">
-            <label className="block text-xs text-slate-300 mb-1.5">
-              {t.settings.usdToRubLabel}
-            </label>
-            <RateDecimalInput
-              value={usdToRub}
-              min={5}
-              max={2000}
-              ariaLabel={t.settings.usdToRubLabel}
-              onCommit={(val) =>
-                onUpdateSettings((prev) => ({
-                  ...prev,
-                  exchangeRates: {
-                    ...prev.exchangeRates,
-                    mode: 'manual',
-                    source: 'manual',
-                    usdToRub: val,
-                  },
-                }))
-              }
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* 4. Extra Options Rates (in Active Currency) */}
+      {/* 3. Extra Options Rates (in Active Currency) */}
       <div className="space-y-3 pt-2 border-t border-slate-800/80">
         <div>
           <div className="flex items-center gap-1.5">
@@ -517,6 +362,14 @@ export function SettingsView({
           </div>
         </div>
       </div>
+
+      {/* 5. Detailed Services & Prices Catalog */}
+      <ServiceCatalogSettings
+        settings={settings}
+        onUpdateSettings={onUpdateSettings}
+        lang={lang}
+        currency={currency}
+      />
 
       {/* Reset Action */}
       <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3">

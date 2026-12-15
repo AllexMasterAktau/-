@@ -30,7 +30,6 @@ export function getDerivedRubToKzt(settings: ContractorSettings): number {
 
 export function getCurrencyDivisor(currency: CurrencyCode, settings: ContractorSettings): number {
   if (currency === 'KZT') return 1;
-  if (currency === 'USD') return getUsdToKzt(settings);
   return getDerivedRubToKzt(settings);
 }
 
@@ -56,8 +55,7 @@ export function currencyToKzt(
 export function roundCurrencyAmount(amount: number, currency: CurrencyCode): number {
   if (!Number.isFinite(amount) || amount < 0) return 0;
   if (currency === 'KZT') return Math.round(amount / 1000) * 1000;
-  if (currency === 'RUB') return Math.round(amount / 100) * 100;
-  return Math.round(amount / 10) * 10;
+  return Math.round(amount / 100) * 100;
 }
 
 export function formatMoney(
@@ -74,7 +72,7 @@ export function formatMoney(
     maximumFractionDigits: maxFractionDigits,
   }).format(rounded);
   const symbol = CURRENCY_SYMBOLS[currency];
-  return currency === 'USD' ? `${symbol}${formatted}` : `${formatted} ${symbol}`;
+  return `${formatted} ${symbol}`;
 }
 
 export function calculateEstimate(
@@ -347,7 +345,7 @@ export function buildQuoteText(
   risks: RiskItem[],
   quoteForm: QuoteForm,
   lang: Language,
-  settings?: ContractorSettings
+  _settings?: ContractorSettings
 ): string {
   const t = TRANSLATIONS[lang];
   const isRu = lang === 'ru';
@@ -390,13 +388,6 @@ export function buildQuoteText(
     isRu ? `• Доп. параметры: ${extrasList.join(', ')}` : `• Options: ${extrasList.join(', ')}`,
     '',
     isRu ? `ПРЕДВАРИТЕЛЬНАЯ СМЕТА (${result.currency}):` : `PRELIMINARY ESTIMATE (${result.currency}):`,
-    ...(settings
-      ? [
-          isRu
-            ? `• Курс расчёта: 1 USD = ${getUsdToKzt(settings).toFixed(2)} ₸ / ${getUsdToRub(settings).toFixed(2)} ₽`
-            : `• Exchange rate: 1 USD = ${getUsdToKzt(settings).toFixed(2)} ₸ / ${getUsdToRub(settings).toFixed(2)} ₽`,
-        ]
-      : []),
     isRu
       ? `• Бюджет От — До: ${formatMoney(result.minTotal, result.currency, lang)} — ${formatMoney(result.maxTotal, result.currency, lang)}`
       : `• Budget Range: ${formatMoney(result.minTotal, result.currency, lang)} — ${formatMoney(result.maxTotal, result.currency, lang)}`,

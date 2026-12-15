@@ -1,18 +1,29 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  CALC_MODE_STORAGE_KEY,
   CURRENCY_STORAGE_KEY,
   DEFAULT_CALCULATOR_INPUT,
+  DEFAULT_DETAILED_INPUT,
   DEFAULT_SETTINGS,
+  DETAILED_INPUT_STORAGE_KEY,
   EXCHANGE_RATE_CACHE_TTL_MS,
   INPUT_STORAGE_KEY,
   SETTINGS_STORAGE_KEY,
 } from '../constants/defaults';
-import type { CalculatorInput, ContractorSettings, CurrencyCode } from '../types/calculator';
+import type {
+  CalculatorInput,
+  CalculatorMode,
+  ContractorSettings,
+  CurrencyCode,
+  DetailedCalculatorInput,
+} from '../types/calculator';
 import { fetchUsdExchangeRates, loadCachedUsdRates } from '../utils/exchangeRates';
 import {
   sanitizeArea,
+  sanitizeCalculatorMode,
   sanitizeCurrency,
   sanitizeHeight,
+  validateDetailedInput,
   validateSettings,
 } from '../utils/validation';
 
@@ -33,6 +44,24 @@ function loadInitialInput(): CalculatorInput {
     return parseInputCandidate(JSON.parse(raw));
   } catch {
     return { ...DEFAULT_CALCULATOR_INPUT };
+  }
+}
+
+function loadInitialDetailedInput(): DetailedCalculatorInput {
+  try {
+    const raw = window.localStorage.getItem(DETAILED_INPUT_STORAGE_KEY);
+    if (!raw) return structuredClone(DEFAULT_DETAILED_INPUT);
+    return validateDetailedInput(JSON.parse(raw));
+  } catch {
+    return structuredClone(DEFAULT_DETAILED_INPUT);
+  }
+}
+
+function loadInitialCalcMode(): CalculatorMode {
+  try {
+    return sanitizeCalculatorMode(window.localStorage.getItem(CALC_MODE_STORAGE_KEY));
+  } catch {
+    return 'express';
   }
 }
 
@@ -76,13 +105,16 @@ function loadInitialCurrency(): CurrencyCode {
 export function useLocalCalculatorState() {
   const [settings, setSettingsState] = useState<ContractorSettings>(loadInitialSettings);
   const [input, setInput] = useState<CalculatorInput>(loadInitialInput);
+  const [detailedInput, setDetailedInputState] =
+    useState<DetailedCalculatorInput>(loadInitialDetailedInput);
+  const [calcMode, setCalcModeState] = useState<CalculatorMode>(loadInitialCalcMode);
   const [currency, setCurrencyState] = useState<CurrencyCode>(loadInitialCurrency);
   const [isRefreshingRates, setIsRefreshingRates] = useState(false);
   const [rateRefreshStatus, setRateRefreshStatus] = useState<'idle' | 'updated' | 'offline'>(
     'idle'
   );
 
-  // Persist settings, input, and currency locally
+  // Persist settings, inputs, mode, and currency locally
   useEffect(() => {
     try {
       window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
@@ -101,18 +133,36 @@ export function useLocalCalculatorState() {
 
   useEffect(() => {
     try {
+      window.localStorage.setItem(DETAILED_INPUT_STORAGE_KEY, JSON.stringify(detailedInput));
+    } catch {
+      // Ignore storage quota errors gracefully
+    }
+  }, [detailedInput]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(CALC_MODE_STORAGE_KEY, calcMode);
+    } catch {
+      // Ignore storage quota errors gracefully
+    }
+  }, [calcMode]);
+
+  useEffect(() => {
+    try {
       window.localStorage.setItem(CURRENCY_STORAGE_KEY, currency);
     } catch {
       // Ignore storage quota errors gracefully
     }
   }, [currency]);
 
-  // Synchronize currency, settings, and input across open browser tabs
+  // Synchronize currency, settings, and inputs across open browser tabs
   useEffect(() => {
     const handleStorage = (event: StorageEvent) => {
       if (!event.key) return;
       if (event.key === CURRENCY_STORAGE_KEY) {
         setCurrencyState(sanitizeCurrency(event.newValue));
+      } else if (event.key === CALC_MODE_STORAGE_KEY) {
+        setCalcModeState(sanitizeCalculatorMode(event.newValue));
       } else if (event.key === SETTINGS_STORAGE_KEY && event.newValue) {
         try {
           setSettingsState(validateSettings(JSON.parse(event.newValue)));
@@ -122,6 +172,12 @@ export function useLocalCalculatorState() {
       } else if (event.key === INPUT_STORAGE_KEY && event.newValue) {
         try {
           setInput(parseInputCandidate(JSON.parse(event.newValue)));
+        } catch {
+          // Ignore malformed external JSON
+        }
+      } else if (event.key === DETAILED_INPUT_STORAGE_KEY && event.newValue) {
+        try {
+          setDetailedInputState(validateDetailedInput(JSON.parse(event.newValue)));
         } catch {
           // Ignore malformed external JSON
         }
@@ -163,7 +219,6 @@ export function useLocalCalculatorState() {
         return;
       }
 
-      // Check if we already fetched within 6 hours in settings itself
       const lastTs = settings.exchangeRates.lastUpdatedAt;
       if (lastTs && Date.now() - lastTs < EXCHANGE_RATE_CACHE_TTL_MS) {
         return;
@@ -204,6 +259,20 @@ export function useLocalCalculatorState() {
   const setCurrency = useCallback((next: CurrencyCode) => {
     setCurrencyState(sanitizeCurrency(next));
   }, []);
+
+  const setCalcMode = useCallback((next: CalculatorMode) => {
+    setCalcModeState(sanitizeCalculatorMode(next));
+  }, []);
+
+  const setDetailedInput = useCallback(
+    (updater: DetailedCalculatorInput | ((prev: DetailedCalculatorInput) => DetailedCalculatorInput)) => {
+      setDetailedInputState((prev) => {
+        const next = typeof updater === 'function' ? updater(prev) : updater;
+        return validateDetailedInput(next);
+      });
+    },
+    []
+  );
 
   const updateSettings = useCallback((updater: (prev: ContractorSettings) => ContractorSettings) => {
     setSettingsState((prev) => validateSettings(updater(prev)));
@@ -282,6 +351,10 @@ export function useLocalCalculatorState() {
     resetSettings,
     input,
     setInput,
+    detailedInput,
+    setDetailedInput,
+    calcMode,
+    setCalcMode,
     currency,
     setCurrency,
     isRefreshingRates,

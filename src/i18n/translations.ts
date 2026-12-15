@@ -1,4 +1,12 @@
-import type { Language, ObjectType, RenovationFormat, RiskSeverity } from '../types/calculator';
+import type {
+  Language,
+  ObjectType,
+  RenovationFormat,
+  RiskSeverity,
+  RoomKind,
+  ServiceCategory,
+  ServiceUnit,
+} from '../types/calculator';
 
 export interface Translations {
   brandName: string;
@@ -6,6 +14,10 @@ export interface Translations {
   appTitle: string;
   appLead: string;
   localFirstBadge: string;
+  calcModes: {
+    express: string;
+    detailed: string;
+  };
   tabs: {
     params: string;
     estimate: string;
@@ -117,10 +129,6 @@ export interface Translations {
     laborRatePrefix: string;
     materialsRatePrefix: string;
     multipliersTitle: string;
-    currenciesTitle: string;
-    usdToKztLabel: string;
-    usdToRubLabel: string;
-    derivedRubLabel: string;
     extrasTitlePrefix: string;
     bathroomRatePrefix: string;
     demolitionRatePrefix: string;
@@ -133,21 +141,6 @@ export interface Translations {
     resetBtn: string;
     resetDone: string;
     savedNotice: string;
-    rateStatus: {
-      auto: string;
-      manual: string;
-      refreshBtn: string;
-      refreshing: string;
-      resetAutoBtn: string;
-      updatedNotice: string;
-      offlineNotice: string;
-      sourceApi: string;
-      sourceCache: string;
-      sourceFallback: string;
-      sourceManual: string;
-      updatedAtPrefix: string;
-      settingsLink: string;
-    };
     materialPresets: {
       none: string;
       economy: string;
@@ -158,9 +151,92 @@ export interface Translations {
       laborRate: string;
       materialsRate: string;
       multipliers: string;
-      currencies: string;
       extras: string;
     };
+  };
+  serviceCatalog: {
+    title: string;
+    subtitle: string;
+    filterAll: string;
+    addBtn: string;
+    cancelAddBtn: string;
+    saveNewBtn: string;
+    resetCatalogBtn: string;
+    resetCatalogDone: string;
+    nameLabel: string;
+    namePlaceholder: string;
+    categoryLabel: string;
+    unitLabel: string;
+    priceLabelPrefix: string;
+    hideBtn: string;
+    showBtn: string;
+    hiddenTag: string;
+    deleteBtn: string;
+    customTag: string;
+    emptyCategory: string;
+    categories: Record<ServiceCategory, string>;
+    units: Record<ServiceUnit, string>;
+  };
+  detailed: {
+    sectionTitle: string;
+    sectionSubtitle: string;
+    grandTotalLabel: string;
+    subtotalLabel: string;
+    quickJumpBtn: string;
+    sections: {
+      door: string;
+      rooms: string;
+      electrical_points: string;
+      electrical_linear: string;
+      plumbing: string;
+      heating: string;
+    };
+    door: {
+      repairLabel: string;
+      replaceLabel: string;
+      selectPrompt: string;
+      workNameLabel: string;
+      priceLabel: string;
+      serviceSelectLabel: string;
+      noneActive: string;
+    };
+    rooms: {
+      addRoomBtn: string;
+      deleteRoomBtn: string;
+      renamePlaceholder: string;
+      ceilingHeightLabel: string;
+      floorLabel: string;
+      wallLabel: string;
+      ceilingLabel: string;
+      areaLabel: string;
+      serviceLabel: string;
+      workNameLabel: string;
+      rateLabel: string;
+      lineTotalLabel: string;
+      totalAreasSummary: string;
+    };
+    roomKinds: Record<RoomKind, string>;
+    engineering: {
+      workNameLabel: string;
+      qtyLabel: string;
+      lengthLabel: string;
+      unitPriceLabel: string;
+      lineTotalLabel: string;
+      emptySectionHint: string;
+      openCatalogLink: string;
+    };
+    estimateView: {
+      title: string;
+      subtitle: string;
+      grandTotalTitle: string;
+      areasLabel: string;
+      sectionShareTitle: string;
+      roomsBreakdownTitle: string;
+      engineeringBreakdownTitle: string;
+      doorBreakdownTitle: string;
+      noActiveItems: string;
+    };
+    units: Record<ServiceUnit, string>;
   };
   disclaimer: string;
   footerCopyright: string;
@@ -169,10 +245,14 @@ export interface Translations {
 export const TRANSLATIONS: Record<Language, Translations> = {
   ru: {
     brandName: 'Intelligent Business Systems®',
-    brandSubtitle: 'Allex Master® • Бизнес-аналитика и расчёты',
+    brandSubtitle: 'Бизнес-аналитика и расчёты',
     appTitle: 'Калькулятор сметы ремонта и объёмов работ',
     appLead: 'Мгновенный расчёт стоимости, приведённой площади, рисков и готового КП на вашем устройстве.',
     localFirstBadge: 'Расчёт локально в браузере · Без отправки на сервер',
+    calcModes: {
+      express: 'Экспресс-расчёт',
+      detailed: 'Детальная смета',
+    },
     tabs: {
       params: 'Параметры объекта',
       estimate: '1. Смета и объёмы',
@@ -324,10 +404,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       laborRatePrefix: 'Базовая стоимость работ',
       materialsRatePrefix: 'Черновые материалы',
       multipliersTitle: 'Коэффициенты по типу объекта',
-      currenciesTitle: 'Курсы валют (база 1 USD)',
-      usdToKztLabel: '1 USD в KZT (₸)',
-      usdToRubLabel: '1 USD в RUB (₽)',
-      derivedRubLabel: 'Кросс-курс 1 RUB',
       extrasTitlePrefix: 'Дополнительные опции и логистика',
       bathroomRatePrefix: 'Доплата за каждый санузел',
       demolitionRatePrefix: 'Демонтаж за м²',
@@ -340,21 +416,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       resetBtn: 'Сбросить к значениям по умолчанию',
       resetDone: 'Настройки сброшены к значениям по умолчанию',
       savedNotice: 'Сохранено локально',
-      rateStatus: {
-        auto: 'Автокурс',
-        manual: 'Ручной курс',
-        refreshBtn: 'Обновить курс',
-        refreshing: 'Обновляем...',
-        resetAutoBtn: 'Сбросить к автокурсу',
-        updatedNotice: 'Актуальные курсы валют обновлены',
-        offlineNotice: 'Сеть недоступна — используется кэшированный или резервный курс',
-        sourceApi: 'сеть',
-        sourceCache: 'кэш 6ч',
-        sourceFallback: 'резерв',
-        sourceManual: 'ручной ввод',
-        updatedAtPrefix: 'обновл.',
-        settingsLink: 'Настроить курс',
-      },
       materialPresets: {
         none: 'Без материалов',
         economy: 'Эконом',
@@ -368,22 +429,135 @@ export const TRANSLATIONS: Record<Language, Translations> = {
           'Сухие смеси, штукатурка, стяжка, грунтовка, маяки, базовый кабель и трубы на 1 м². Чистовая отделка (плитка, ламинат, обои, сантехника) сюда не входит. Укажите 0, если материалы закупаются отдельно.',
         multipliers:
           'Множитель, корректирующий трудозатраты относительно базовой новостройки (1.00). Например, 1.15 добавляет +15%.',
-        currencies:
-          'Базовый курс задаётся относительно 1 USD для связки KZT / RUB / USD. Автокурс кэшируется на 6 часов в localStorage; при ручном вводе пересчёт происходит мгновенно.',
         extras:
           'Надбавки за сложные инженерные узлы санузлов, демонтаж, рейсы вывоза мусора и процент на снабжение.',
       },
     },
+    serviceCatalog: {
+      title: 'Справочник услуг и цен',
+      subtitle:
+        'Управляйте работами, единицами измерения и базовыми расценками. Изменения сразу подтягиваются в детальную смету ремонта.',
+      filterAll: 'Все разделы',
+      addBtn: 'Добавить услугу',
+      cancelAddBtn: 'Отмена',
+      saveNewBtn: 'Сохранить услугу',
+      resetCatalogBtn: 'Сбросить только справочник услуг',
+      resetCatalogDone: 'Справочник услуг восстановлен',
+      nameLabel: 'Наименование работы / услуги',
+      namePlaceholder: 'Например, Монтаж тёплого пола',
+      categoryLabel: 'Раздел сметы',
+      unitLabel: 'Единица изм.',
+      priceLabelPrefix: 'Базовая цена',
+      hideBtn: 'Скрыть',
+      showBtn: 'Показать',
+      hiddenTag: 'Скрыто',
+      deleteBtn: 'Удалить',
+      customTag: 'Своя услуга',
+      emptyCategory: 'В этом разделе нет услуг.',
+      categories: {
+        door: 'А. Входная дверь',
+        room_floor: 'Б. Помещения — Пол',
+        room_wall: 'Б. Помещения — Стены',
+        room_ceiling: 'Б. Помещения — Потолок',
+        electrical_points: 'В. Электрика (оборудование и точки)',
+        electrical_linear: 'Г. Электрика (линейные работы)',
+        plumbing: 'Д. Сантехника',
+        heating: 'Е. Отопление',
+      },
+      units: {
+        sqm: 'м²',
+        lm: 'м.п.',
+        pcs: 'шт.',
+        fixed: 'фикс.',
+      },
+    },
+    detailed: {
+      sectionTitle: 'Детальная смета по помещениям и инженерии',
+      sectionSubtitle:
+        'Укажите площади поверхностей по комнатам, точки электрики, трассы кабеля и труб. Базовые расценки подтянуты из справочника и доступны для правки.',
+      grandTotalLabel: 'Итого по детальной смете',
+      subtotalLabel: 'Промежуточный итог',
+      quickJumpBtn: 'Открыть сводку',
+      sections: {
+        door: 'А. Входная дверь',
+        rooms: 'Б. Помещения',
+        electrical_points: 'В. Электрика (оборудование и точки)',
+        electrical_linear: 'Г. Электрика (линейные работы)',
+        plumbing: 'Д. Сантехника',
+        heating: 'Е. Отопление',
+      },
+      door: {
+        repairLabel: 'Ремонт двери',
+        replaceLabel: 'Замена двери',
+        selectPrompt: 'Отметьте нужные виды работ по входной двери',
+        workNameLabel: 'Наименование работы',
+        priceLabel: 'Стоимость',
+        serviceSelectLabel: 'Услуга из справочника',
+        noneActive: 'Работы по входной двери не выбраны (0)',
+      },
+      rooms: {
+        addRoomBtn: 'Добавить комнату',
+        deleteRoomBtn: 'Удалить комнату',
+        renamePlaceholder: 'Название помещения',
+        ceilingHeightLabel: 'Высота потолка (м)',
+        floorLabel: 'Пол',
+        wallLabel: 'Стены',
+        ceilingLabel: 'Потолок',
+        areaLabel: 'Площадь (м²)',
+        serviceLabel: 'Вид работ из справочника',
+        workNameLabel: 'Наименование работ',
+        rateLabel: 'Цена за м²',
+        lineTotalLabel: 'Сумма',
+        totalAreasSummary: 'Суммарно по помещениям',
+      },
+      roomKinds: {
+        corridor: 'Коридор',
+        bathroom: 'Ванная',
+        room: 'Комната',
+        kitchen: 'Кухня',
+        balcony: 'Балкон',
+      },
+      engineering: {
+        workNameLabel: 'Наименование работы',
+        qtyLabel: 'Кол-во',
+        lengthLabel: 'Длина (м)',
+        unitPriceLabel: 'Цена за ед.',
+        lineTotalLabel: 'Сумма',
+        emptySectionHint: 'Нет активных позиций в этом разделе. Добавьте или включите услуги в настройках.',
+        openCatalogLink: 'Открыть справочник услуг',
+      },
+      estimateView: {
+        title: 'Сводная детальная смета',
+        subtitle: 'Разбивка стоимости по разделам А–Е, помещениям и инженерным системам.',
+        grandTotalTitle: 'Общий итог по детальной смете',
+        areasLabel: 'Площади (Пол / Стены / Потолок)',
+        sectionShareTitle: 'Структура сметы по разделам А–Е',
+        roomsBreakdownTitle: 'Помещения и поверхности',
+        engineeringBreakdownTitle: 'Инженерные работы (В–Е)',
+        doorBreakdownTitle: 'Входная дверь (А)',
+        noActiveItems: 'Активные позиции с ненулевым объёмом пока не заполнены.',
+      },
+      units: {
+        sqm: 'м²',
+        lm: 'м.п.',
+        pcs: 'шт.',
+        fixed: 'фикс.',
+      },
+    },
     disclaimer:
       'Предварительный расчёт носит информационный характер и не является публичной офертой. Точная смета и календарный график фиксируются после технического замера объекта и осмотра инженерных коммуникаций.',
-    footerCopyright: 'Intelligent Business Systems® · Allex Master® • Бизнес-аналитика и расчёты',
+    footerCopyright: 'Intelligent Business Systems® • Бизнес-аналитика и расчёты',
   },
   en: {
     brandName: 'Intelligent Business Systems®',
-    brandSubtitle: 'Allex Master® • Business Analytics & Estimates',
+    brandSubtitle: 'Business Analytics & Estimates',
     appTitle: 'Renovation Cost & Work Volume Calculator',
     appLead: 'Instant client-side calculation of budget range, adjusted area, engineering risks, and PDF quote.',
     localFirstBadge: 'Calculated locally in browser · Zero server upload',
+    calcModes: {
+      express: 'Express Estimate',
+      detailed: 'Detailed Room Scope',
+    },
     tabs: {
       params: 'Object Parameters',
       estimate: '1. Estimate & Volumes',
@@ -535,10 +709,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       laborRatePrefix: 'Base Labor Rate',
       materialsRatePrefix: 'Rough Materials',
       multipliersTitle: 'Property Type Multipliers',
-      currenciesTitle: 'Exchange Rates (base 1 USD)',
-      usdToKztLabel: '1 USD in KZT (₸)',
-      usdToRubLabel: '1 USD in RUB (₽)',
-      derivedRubLabel: 'Cross rate 1 RUB',
       extrasTitlePrefix: 'Additional Options & Logistics',
       bathroomRatePrefix: 'Per Bathroom Surcharge',
       demolitionRatePrefix: 'Demolition per m²',
@@ -551,21 +721,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       resetBtn: 'Reset to Defaults',
       resetDone: 'Settings restored to default values',
       savedNotice: 'Saved locally',
-      rateStatus: {
-        auto: 'Auto rate',
-        manual: 'Manual rate',
-        refreshBtn: 'Refresh rates',
-        refreshing: 'Refreshing...',
-        resetAutoBtn: 'Reset to auto rate',
-        updatedNotice: 'Live exchange rates updated',
-        offlineNotice: 'Network unavailable — using cached or fallback rate',
-        sourceApi: 'live',
-        sourceCache: '6h cache',
-        sourceFallback: 'fallback',
-        sourceManual: 'manual',
-        updatedAtPrefix: 'updated',
-        settingsLink: 'Rate settings',
-      },
       materialPresets: {
         none: 'No materials',
         economy: 'Economy',
@@ -579,14 +734,123 @@ export const TRANSLATIONS: Record<Language, Translations> = {
           'Dry mixes, plaster, screed, primer, screeds/beacons, base cable, and pipes per m². Finishing items (tile, laminate, wallpaper, fixtures) are excluded. Enter 0 if materials are bought separately.',
         multipliers:
           'Multiplier adjusting labor scope relative to a baseline new build (1.00). For example, 1.15 adds +15%.',
-        currencies:
-          'Rates are anchored to 1 USD for KZT / RUB / USD. Auto rates cache in localStorage for 6 hours; manual edits recalculate immediately.',
         extras:
           'Surcharges for wet-zone MEP (bathrooms), demolition, waste haulage trips, and material logistics percentage.',
       },
     },
+    serviceCatalog: {
+      title: 'Services & Unit Rates Catalog',
+      subtitle:
+        'Edit service titles, measurement units, and base unit prices. Updates automatically flow into the detailed renovation calculator.',
+      filterAll: 'All Categories',
+      addBtn: 'Add Service',
+      cancelAddBtn: 'Cancel',
+      saveNewBtn: 'Save Service',
+      resetCatalogBtn: 'Reset Service Catalog Only',
+      resetCatalogDone: 'Service catalog restored to defaults',
+      nameLabel: 'Service / Work Title',
+      namePlaceholder: 'e.g., Heated Floor Installation',
+      categoryLabel: 'Estimate Section',
+      unitLabel: 'Unit',
+      priceLabelPrefix: 'Base Price',
+      hideBtn: 'Hide',
+      showBtn: 'Show',
+      hiddenTag: 'Hidden',
+      deleteBtn: 'Delete',
+      customTag: 'Custom',
+      emptyCategory: 'No services in this category.',
+      categories: {
+        door: 'A. Entry Door',
+        room_floor: 'B. Rooms — Floor',
+        room_wall: 'B. Rooms — Walls',
+        room_ceiling: 'B. Rooms — Ceiling',
+        electrical_points: 'C. Electrical (Equipment & Points)',
+        electrical_linear: 'D. Electrical (Linear Runs)',
+        plumbing: 'E. Plumbing',
+        heating: 'F. Heating',
+      },
+      units: {
+        sqm: 'm²',
+        lm: 'lm',
+        pcs: 'pcs',
+        fixed: 'fixed',
+      },
+    },
+    detailed: {
+      sectionTitle: 'Detailed Room-by-Room & Engineering Scope',
+      sectionSubtitle:
+        'Specify room surface areas, electrical points, cable chasing, plumbing, and heating runs. Rates pull from your Service Catalog and remain editable.',
+      grandTotalLabel: 'Detailed Estimate Total',
+      subtotalLabel: 'Section Subtotal',
+      quickJumpBtn: 'Open Summary',
+      sections: {
+        door: 'A. Entry Door',
+        rooms: 'B. Rooms',
+        electrical_points: 'C. Electrical (Equipment & Points)',
+        electrical_linear: 'D. Electrical (Linear Runs)',
+        plumbing: 'E. Plumbing',
+        heating: 'F. Heating',
+      },
+      door: {
+        repairLabel: 'Door Repair',
+        replaceLabel: 'Door Replacement',
+        selectPrompt: 'Select active entry door scope',
+        workNameLabel: 'Work Title',
+        priceLabel: 'Price',
+        serviceSelectLabel: 'Catalog Service',
+        noneActive: 'No entry door work selected (0)',
+      },
+      rooms: {
+        addRoomBtn: 'Add Room',
+        deleteRoomBtn: 'Remove Room',
+        renamePlaceholder: 'Room Name',
+        ceilingHeightLabel: 'Ceiling Height (m)',
+        floorLabel: 'Floor',
+        wallLabel: 'Walls',
+        ceilingLabel: 'Ceiling',
+        areaLabel: 'Area (m²)',
+        serviceLabel: 'Catalog Work Type',
+        workNameLabel: 'Work Title',
+        rateLabel: 'Price per m²',
+        lineTotalLabel: 'Total',
+        totalAreasSummary: 'Total Rooms Area',
+      },
+      roomKinds: {
+        corridor: 'Corridor',
+        bathroom: 'Bathroom',
+        room: 'Room',
+        kitchen: 'Kitchen',
+        balcony: 'Balcony',
+      },
+      engineering: {
+        workNameLabel: 'Work Title',
+        qtyLabel: 'Qty',
+        lengthLabel: 'Length (m)',
+        unitPriceLabel: 'Unit Price',
+        lineTotalLabel: 'Total',
+        emptySectionHint: 'No visible items in this section. Add or unhide services in Settings.',
+        openCatalogLink: 'Open Service Catalog',
+      },
+      estimateView: {
+        title: 'Detailed Estimate Breakdown',
+        subtitle: 'Itemized cost breakdown across Sections A–F, rooms, and engineering systems.',
+        grandTotalTitle: 'Detailed Estimate Grand Total',
+        areasLabel: 'Total Areas (Floor / Walls / Ceiling)',
+        sectionShareTitle: 'Cost Share by Section (A–F)',
+        roomsBreakdownTitle: 'Rooms & Surfaces',
+        engineeringBreakdownTitle: 'Engineering Works (C–F)',
+        doorBreakdownTitle: 'Entry Door (A)',
+        noActiveItems: 'No non-zero items entered yet.',
+      },
+      units: {
+        sqm: 'm²',
+        lm: 'lm',
+        pcs: 'pcs',
+        fixed: 'fixed',
+      },
+    },
     disclaimer:
       'This preliminary calculation is for informational budgeting only and does not constitute a binding offer. Final pricing and schedule are confirmed after an on-site measurement and engineering inspection.',
-    footerCopyright: 'Intelligent Business Systems® · Allex Master® • Business Analytics & Estimates',
+    footerCopyright: 'Intelligent Business Systems® • Business Analytics & Estimates',
   },
 };
